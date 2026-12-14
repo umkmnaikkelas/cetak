@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cetak Struk</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; background:#f2f4f7; margin:0; padding:16px; color:#1d2939; }
+  .wrap { max-width:420px; margin:0 auto; }
+  h1 { font-size:18px; margin:4px 0 12px; }
+  .btn { display:block; text-align:center; text-decoration:none; font-weight:700; font-size:18px;
+         padding:16px; border-radius:12px; margin:10px 0; }
+  .cetak { background:#E8B10E; color:#1d2939; }
+  .wa { background:#25D366; color:#fff; font-size:15px; padding:12px; }
+  pre { background:#fff; border:1px solid #d0d5dd; border-radius:8px; padding:12px; font-size:12px;
+        line-height:1.35; overflow-x:auto; white-space:pre; }
+  .info { font-size:13px; color:#475467; line-height:1.5; }
+  .err { background:#fef3f2; color:#b42318; padding:12px; border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cetak Struk</h1>
+  <div id="isi"></div>
+</div>
+<script>
+(function () {
+  var PKG = "ru.a402d.rawbtprinter";
+  var PLAY = "https://play.google.com/store/apps/details?id=" + PKG;
+  var isi = document.getElementById("isi");
+
+  // Link dari sheet: .../#b=<isi struk base64>
+  var m = location.hash.match(/[#&]b=([^&]+)/);
+  var b64 = m ? decodeURIComponent(m[1]) : "";
+  var teks = "";
+  try {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    teks = new TextDecoder("utf-8").decode(bytes);
+  } catch (e) { teks = ""; }
+
+  if (!b64 || !teks) {
+    isi.innerHTML = '<div class="err">Data struk tidak ditemukan. Kembali ke sheet Kasir lalu ketuk CETAK STRUK lagi.</div>';
+    return;
+  }
+
+  var android = /Android/i.test(navigator.userAgent);
+  var linkRawBT = "intent:base64," + b64 + "#Intent;scheme=rawbt;package=" + PKG +
+                  ";S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end;";
+  var linkWA = "https://wa.me/?text=" + encodeURIComponent("```\n" + teks.replace(/\n+$/, "") + "\n```");
+
+  var html = "";
+  if (android) {
+    html += '<a class="btn cetak" id="tombol" href="' + linkRawBT + '">CETAK SEKARANG</a>';
+    html += '<p class="info">Belum punya aplikasi RawBT? Tombol di atas akan membuka Play Store untuk memasangnya (gratis).</p>';
+  } else {
+    html += '<div class="err">Cetak struk hanya bisa dari HP/tablet Android dengan aplikasi RawBT. Silakan kirim struk lewat WhatsApp.</div>';
+  }
+  html += '<a class="btn wa" href="' + linkWA + '">Kirim struk ke WhatsApp</a>';
+  html += '<pre></pre>';
+  isi.innerHTML = html;
+  isi.querySelector("pre").textContent = teks;
+
+  // Coba langsung buka RawBT. Kalau diblokir browser, tinggal ketuk tombol CETAK SEKARANG.
+  if (android) setTimeout(function () { location.href = linkRawBT; }, 300);
+})();
+</script>
+</body>
+</html>
