@@ -47,16 +47,32 @@
   }
 
   var android = /Android/i.test(navigator.userAgent);
+  var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var linkRawBT = "intent:base64," + b64 + "#Intent;scheme=rawbt;package=" + PKG +
                   ";S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end;";
   var linkWA = "https://wa.me/?text=" + encodeURIComponent("```\n" + teks.replace(/\n+$/, "") + "\n```");
+
+  // iPhone / iPad: aplikasi Mobile Print Util (gratis di App Store)
+  var MPU = "com.samathosoft.webprint://";
+  var APPSTORE_MPU = "https://apps.apple.com/app/id1517535160";
+  var baris = teks.replace(/\n+$/, "").split("\n");
+  var linkIOS1 = MPU + "#escps##sl#" + baris.map(encodeURIComponent).join("#lf#") + "#lf##lf##lf#";
+  var linkIOS2 = MPU + "#mling##sl#" + baris.map(function (b) {
+                   return encodeURIComponent(b.replace(/ /g, "\u00a0"));
+                 }).join("%3Cbr%3E") + "#/sl#";
 
   var html = "";
   if (android) {
     html += '<a class="btn cetak" id="tombol" href="' + linkRawBT + '">CETAK SEKARANG</a>';
     html += '<p class="info">Belum punya aplikasi RawBT? Tombol di atas akan membuka Play Store untuk memasangnya (gratis).</p>';
+  } else if (ios) {
+    html += '<a class="btn cetak" href="' + linkIOS1 + '">CETAK SEKARANG</a>';
+    html += '<a class="btn wa" style="background:#475467" href="' + linkIOS2 + '">Struk berantakan? Coba cetak cara 2</a>';
+    html += '<p class="info">Butuh aplikasi <a href="' + APPSTORE_MPU + '">Mobile Print Util</a> (gratis di App Store). ' +
+            'Buka aplikasinya sekali untuk menyambungkan printer Bluetooth, lalu kembali ke halaman ini.</p>';
   } else {
-    html += '<div class="err">Cetak struk hanya bisa dari HP/tablet Android dengan aplikasi RawBT. Silakan kirim struk lewat WhatsApp.</div>';
+    html += '<div class="err">Cetak struk hanya bisa dari HP/tablet (Android dengan RawBT, iPhone dengan Mobile Print Util). Silakan kirim struk lewat WhatsApp.</div>';
   }
   html += '<a class="btn wa" href="' + linkWA + '">Kirim struk ke WhatsApp</a>';
   html += '<pre></pre>';
