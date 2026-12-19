@@ -83,14 +83,18 @@
   function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
 
   function linkHTML(daftarBaris, px) {
-    var h = '<span style="font-family:\'Courier New\',Courier,monospace;font-size:' + px +
+    // Menlo Bold + stroke tipis: huruf lebih tebal, lebar per karakter tetap sama (monospace)
+    var h = '<span style="font-family:Menlo,\'Courier New\',monospace;font-weight:700;' +
+            '-webkit-text-stroke:0.4px #000;font-size:' + px +
             'px;line-height:1.1;color:#000;white-space:nowrap;">' +
             daftarBaris.map(esc).join("<br>") + "<br><br></span>";
     return MPU + "#deb64#" + b64utf8(h);
   }
 
   // Cara 2 (cadangan): ESC/POS teks polos seperti versi lama
-  var linkIOS2 = MPU + "#escps##sl#" + baris.map(encodeURIComponent).join("#lf#") + "#lf##lf##lf##/sl#";
+  // Diawali perintah ESC @ (reset) + ESC ! 0 (font standar 32 kolom) supaya tidak pakai font besar
+  var RESET_FONT = encodeURIComponent("\x1B@\x1B!\x00");
+  var linkIOS2 = MPU + "#escps##sl#" + RESET_FONT + baris.map(encodeURIComponent).join("#lf#") + "#lf##lf##lf##/sl#";
 
   // Garis tes untuk mencari ukuran huruf yang pas (harus muat 1 baris penuh)
   var lebar = 32;
@@ -145,5 +149,4 @@
 </script>
 </body>
 </html>
-
 
