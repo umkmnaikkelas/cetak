@@ -13,10 +13,18 @@
          padding:16px; border-radius:12px; margin:10px 0; }
   .cetak { background:#E8B10E; color:#1d2939; }
   .wa { background:#25D366; color:#fff; font-size:15px; padding:12px; }
+  .abu { background:#475467; color:#fff; font-size:15px; padding:12px; }
   pre { background:#fff; border:1px solid #d0d5dd; border-radius:8px; padding:12px; font-size:12px;
         line-height:1.35; overflow-x:auto; white-space:pre; }
   .info { font-size:13px; color:#475467; line-height:1.5; }
   .err { background:#fef3f2; color:#b42318; padding:12px; border-radius:8px; }
+  .ukuran { background:#fff; border:1px solid #d0d5dd; border-radius:12px; padding:10px 12px; margin:10px 0; }
+  .ukuran .lbl { font-size:13px; color:#475467; margin-bottom:8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { flex:1; min-width:44px; padding:8px 0; border:1px solid #d0d5dd; border-radius:8px; background:#fff;
+          font-size:14px; font-weight:600; color:#1d2939; }
+  .chip.on { background:#1d2939; color:#fff; border-color:#1d2939; }
+  .tes { display:block; text-align:center; font-size:13px; color:#475467; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -53,22 +61,55 @@
                   ";S.browser_fallback_url=" + encodeURIComponent(PLAY) + ";end;";
   var linkWA = "https://wa.me/?text=" + encodeURIComponent("```\n" + teks.replace(/\n+$/, "") + "\n```");
 
-  // iPhone / iPad: aplikasi Mobile Print Util (gratis di App Store)
+  // ===== iPhone / iPad: Mobile Print Util =====
+  // Struk dikirim sebagai HTML (tag #deb64#) supaya ukuran huruf bisa diatur
+  // dan baris 32 karakter muat di kertas 58mm.
   var MPU = "com.samathosoft.webprint://";
   var APPSTORE_MPU = "https://apps.apple.com/app/id1517535160";
   var baris = teks.replace(/\n+$/, "").split("\n");
-  var linkIOS1 = MPU + "#escps##sl#" + baris.map(encodeURIComponent).join("#lf#") + "#lf##lf##lf#";
-  var linkIOS2 = MPU + "#mling##sl#" + baris.map(function (b) {
-                   return encodeURIComponent(b.replace(/ /g, "\u00a0"));
-                 }).join("%3Cbr%3E") + "#/sl#";
+  var UKURAN = [14, 16, 18, 20, 22, 24];
+  var UKURAN_AWAL = 18;
+  var KUNCI = "mpu_font_px";
+
+  function bacaUkuran() {
+    try { var v = parseInt(localStorage.getItem(KUNCI), 10); if (UKURAN.indexOf(v) >= 0) return v; } catch (e) {}
+    return UKURAN_AWAL;
+  }
+  function simpanUkuran(v) { try { localStorage.setItem(KUNCI, String(v)); } catch (e) {} }
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
+  }
+  function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
+
+  function linkHTML(daftarBaris, px) {
+    var h = '<span style="font-family:\'Courier New\',Courier,monospace;font-size:' + px +
+            'px;line-height:1.25;white-space:nowrap;">' +
+            daftarBaris.map(esc).join("<br>") + "<br><br><br></span>";
+    return MPU + "#deb64#" + b64utf8(h);
+  }
+
+  // Cara 2 (cadangan): ESC/POS teks polos seperti versi lama
+  var linkIOS2 = MPU + "#escps##sl#" + baris.map(encodeURIComponent).join("#lf#") + "#lf##lf##lf##/sl#";
+
+  // Garis tes untuk mencari ukuran huruf yang pas (harus muat 1 baris penuh)
+  var lebar = 32;
+  baris.forEach(function (b) { if (b.length > lebar) lebar = b.length; });
+  var penggaris = "";
+  for (var k = 1; k <= lebar; k++) penggaris += String(k % 10);
+  var barisTes = ["TES UKURAN HURUF", penggaris, new Array(lebar + 1).join("-"),
+                  "Kalau 2 baris di atas muat", "satu baris, ukuran sudah pas."];
 
   var html = "";
   if (android) {
     html += '<a class="btn cetak" id="tombol" href="' + linkRawBT + '">CETAK SEKARANG</a>';
     html += '<p class="info">Belum punya aplikasi RawBT? Tombol di atas akan membuka Play Store untuk memasangnya (gratis).</p>';
   } else if (ios) {
-    html += '<a class="btn cetak" href="' + linkIOS1 + '">CETAK SEKARANG</a>';
-    html += '<a class="btn wa" style="background:#475467" href="' + linkIOS2 + '">Struk berantakan? Coba cetak cara 2</a>';
+    html += '<a class="btn cetak" id="cetakIOS" href="#">CETAK SEKARANG</a>';
+    html += '<div class="ukuran"><div class="lbl">Ukuran huruf struk (pilih sekali, tersimpan otomatis):</div>' +
+            '<div class="chips" id="chips"></div>' +
+            '<a class="tes" id="tesIOS" href="#">Cetak garis tes untuk cek ukuran</a></div>';
+    html += '<a class="btn abu" href="' + linkIOS2 + '">Masih berantakan? Coba cetak cara 2</a>';
     html += '<p class="info">Butuh aplikasi <a href="' + APPSTORE_MPU + '">Mobile Print Util</a> (gratis di App Store). ' +
             'Buka aplikasinya sekali untuk menyambungkan printer Bluetooth, lalu kembali ke halaman ini.</p>';
   } else {
@@ -78,6 +119,25 @@
   html += '<pre></pre>';
   isi.innerHTML = html;
   isi.querySelector("pre").textContent = teks;
+
+  if (ios) {
+    var px = bacaUkuran();
+    var chips = document.getElementById("chips");
+    function perbarui() {
+      document.getElementById("cetakIOS").href = linkHTML(baris, px);
+      document.getElementById("tesIOS").href = linkHTML(barisTes, px);
+      Array.prototype.forEach.call(chips.children, function (c) {
+        c.className = "chip" + (parseInt(c.getAttribute("data-px"), 10) === px ? " on" : "");
+      });
+    }
+    UKURAN.forEach(function (v) {
+      var c = document.createElement("button");
+      c.type = "button"; c.textContent = v; c.setAttribute("data-px", v);
+      c.onclick = function () { px = v; simpanUkuran(v); perbarui(); };
+      chips.appendChild(c);
+    });
+    perbarui();
+  }
 
   // Coba langsung buka RawBT. Kalau diblokir browser, tinggal ketuk tombol CETAK SEKARANG.
   if (android) setTimeout(function () { location.href = linkRawBT; }, 300);
