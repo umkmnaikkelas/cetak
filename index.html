@@ -84,8 +84,8 @@
 
   function linkHTML(daftarBaris, px) {
     var h = '<span style="font-family:\'Courier New\',Courier,monospace;font-size:' + px +
-            'px;line-height:1.25;white-space:nowrap;">' +
-            daftarBaris.map(esc).join("<br>") + "<br><br><br></span>";
+            'px;line-height:1.1;color:#000;white-space:nowrap;">' +
+            daftarBaris.map(esc).join("<br>") + "<br><br></span>";
     return MPU + "#deb64#" + b64utf8(h);
   }
 
@@ -145,3 +145,5 @@
 </script>
 </body>
 </html>
+
+
